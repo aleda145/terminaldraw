@@ -11,14 +11,26 @@ const DEFAULT_TERMINAL_COLS = 96
 const DEFAULT_TERMINAL_ROWS = 28
 const DEFAULT_TERMINAL_FONT_SIZE = 12
 
-export function createTerminalShapeRecord(editor: Editor, shapeId = createShapeId()) {
+interface CreateTerminalShapeRecordOptions {
+	center?: {
+		x: number
+		y: number
+	}
+}
+
+export function createTerminalShapeRecord(
+	editor: Editor,
+	shapeId = createShapeId(),
+	options: CreateTerminalShapeRecordOptions = {}
+) {
 	const viewport = editor.getViewportPageBounds()
+	const center = options.center ?? viewport.center
 
 	editor.createShape<TerminalShape>({
 		id: shapeId,
 		type: 'terminal',
-		x: viewport.center.x - DEFAULT_TERMINAL_WIDTH / 2,
-		y: viewport.center.y - DEFAULT_TERMINAL_HEIGHT / 2,
+		x: center.x - DEFAULT_TERMINAL_WIDTH / 2,
+		y: center.y - DEFAULT_TERMINAL_HEIGHT / 2,
 		props: {
 			sessionId: null,
 			title: 'shell',
