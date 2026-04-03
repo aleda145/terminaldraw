@@ -24,9 +24,14 @@ function SessionCleanup({ editor }: { editor: Editor }) {
 				return
 			}
 
-			void bridge.terminateSession(terminal.props.sessionId).catch((error) => {
+			void bridge
+				.terminateSession(terminal.props.sessionId, {
+					shapeId: terminal.id,
+					reason: 'shape_deleted',
+				})
+				.catch((error) => {
 				console.warn('Failed to terminate deleted terminal session', error)
-			})
+				})
 		})
 	}, [bridge, editor])
 

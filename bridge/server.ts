@@ -12,6 +12,7 @@ import {
 	type ResizeSessionRequest,
 	type SendInputRequest,
 	type SessionListResponse,
+	type TerminateSessionRequest,
 } from '../shared/bridge-protocol.ts'
 
 const bridgeHost = process.env.KAVLA_SWARM_BRIDGE_HOST || DEFAULT_BRIDGE_HOST
@@ -161,7 +162,8 @@ const server = createServer(async (request, response) => {
 
 		const terminateMatch = url.pathname.match(/^\/sessions\/([^/]+)\/terminate$/)
 		if (terminateMatch && request.method === 'POST') {
-			const session = sessionManager.terminateSession(terminateMatch[1])
+			const body = await readJson<TerminateSessionRequest>(request)
+			const session = sessionManager.terminateSession(terminateMatch[1], body)
 			sendJson(response, request, 200, { session })
 			return
 		}

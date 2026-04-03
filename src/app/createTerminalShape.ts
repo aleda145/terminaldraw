@@ -57,11 +57,17 @@ export async function spawnTerminalSessionForShape(
 	pendingSessionCreations.add(shapeId)
 
 	try {
-		const session = await bridge.createSession(getCreateRequestFromShape(shape))
+		const session = await bridge.createSession({
+			...getCreateRequestFromShape(shape),
+			shapeId,
+		})
 		const current = editor.getShape<TerminalShape>(shapeId)
 
 		if (!current || current.props.sessionId || current.props.status !== 'creating') {
-			await bridge.terminateSession(session.id).catch((error) => {
+			await bridge.terminateSession(session.id, {
+				shapeId,
+				reason: 'orphan_cleanup',
+			}).catch((error) => {
 				console.warn('Failed to terminate orphaned terminal session', error)
 			})
 			return
@@ -85,7 +91,10 @@ export async function respawnTerminalShape(
 ) {
 	if (shape.props.sessionId) {
 		try {
-			await bridge.terminateSession(shape.props.sessionId)
+			await bridge.terminateSession(shape.props.sessionId, {
+				shapeId: shape.id,
+				reason: 'respawn',
+			})
 		} catch (error) {
 			console.warn('Failed to terminate old session before respawn', error)
 		}

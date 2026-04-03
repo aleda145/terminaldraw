@@ -10,6 +10,7 @@ import type {
 	CreateSessionRequest,
 	SessionSummary,
 	SessionStatus,
+	TerminateSessionRequest,
 } from '../shared/bridge-protocol.ts'
 
 const DEFAULT_COLS = 96
@@ -29,6 +30,9 @@ interface PtySession {
 	backlog: string
 	cwdPollTimer: ReturnType<typeof setInterval> | null
 	isPollingCwd: boolean
+	shapeId: string | null
+	ttyPath: string | null
+	closeReason: string | null
 }
 
 function getSpawnEnv() {
@@ -123,6 +127,21 @@ async function readPtyCwd(pid: number) {
 	return null
 }
 
+function getTtyPath(child: pty.IPty) {
+	const unixPty = child as pty.IPty & { ptsName?: string }
+	return typeof unixPty.ptsName === 'string' && unixPty.ptsName.length > 0 ? unixPty.ptsName : null
+}
+
+function formatSessionLog(session: PtySession) {
+	return [
+		`shape=${session.shapeId ?? 'unknown'}`,
+		`session=${session.summary.id}`,
+		`pid=${session.pty.pid}`,
+		`tty=${session.ttyPath ?? 'unknown'}`,
+		`cwd=${session.summary.cwd}`,
+	].join(' ')
+}
+
 export class SessionManager {
 	private readonly sessions = new Map<string, PtySession>()
 	private readonly listeners = new Set<SessionListener>()
@@ -169,6 +188,9 @@ export class SessionManager {
 				backlog: '',
 				cwdPollTimer: null,
 				isPollingCwd: false,
+				shapeId: request.shapeId?.trim() || null,
+				ttyPath: getTtyPath(child),
+				closeReason: null,
 			}
 
 			child.onData((chunk) => {
@@ -203,10 +225,15 @@ export class SessionManager {
 					type: 'session.exit',
 					session: { ...existing.summary },
 				})
+
+				console.info(
+					`[kavla-swarm bridge] terminal closed ${formatSessionLog(existing)} exitCode=${exitCode} reason=${existing.closeReason ?? 'process_exit'}`
+				)
 			})
 
 			this.sessions.set(id, session)
 			this.startTrackingCwd(id, session)
+			console.info(`[kavla-swarm bridge] terminal opened ${formatSessionLog(session)}`)
 			this.emit({
 				type: 'session.created',
 				session: { ...session.summary },
@@ -260,10 +287,19 @@ export class SessionManager {
 		return { ...session.summary }
 	}
 
-	terminateSession(sessionId: string) {
+	terminateSession(sessionId: string, request: TerminateSessionRequest = {}) {
 		const session = this.requireSession(sessionId)
+		const shapeId = request.shapeId?.trim()
+		if (shapeId) {
+			session.shapeId = shapeId
+		}
+
+		session.closeReason = request.reason?.trim() || 'terminate_request'
 
 		if (session.summary.status === 'running') {
+			console.info(
+				`[kavla-swarm bridge] terminal closing ${formatSessionLog(session)} reason=${session.closeReason}`
+			)
 			session.pty.kill()
 		}
 

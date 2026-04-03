@@ -109,9 +109,14 @@ function TerminalShapeComponent({ editor, shape }: { editor: Editor; shape: Term
 			return
 		}
 
-		void bridge.terminateSession(shape.props.sessionId).catch((error) => {
+		void bridge
+			.terminateSession(shape.props.sessionId, {
+				shapeId: shape.id,
+				reason: 'kill_button',
+			})
+			.catch((error) => {
 			console.error('Failed to terminate session', error)
-		})
+			})
 	}
 
 	const handleRespawn = () => {

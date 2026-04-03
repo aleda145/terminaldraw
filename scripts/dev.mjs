@@ -1,16 +1,18 @@
 import { randomBytes } from 'node:crypto'
 import { spawn } from 'node:child_process'
+import net from 'node:net'
 
 const bridgePort = '4317'
 const uiPort = '5173'
 const bridgeToken = randomBytes(24).toString('hex')
 const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm'
+const host = '127.0.0.1'
 
 const bridgeEnv = {
 	...process.env,
-	KAVLA_SWARM_BRIDGE_HOST: '127.0.0.1',
+	KAVLA_SWARM_BRIDGE_HOST: host,
 	KAVLA_SWARM_BRIDGE_PORT: bridgePort,
-	KAVLA_SWARM_UI_ORIGIN: `http://127.0.0.1:${uiPort}`,
+	KAVLA_SWARM_UI_ORIGIN: `http://${host}:${uiPort}`,
 	KAVLA_SWARM_BRIDGE_TOKEN: bridgeToken,
 }
 
@@ -20,17 +22,34 @@ const uiEnv = {
 	VITE_BRIDGE_TOKEN: bridgeToken,
 }
 
-const bridge = spawn(npmCommand, ['run', 'dev:bridge'], {
-	env: bridgeEnv,
-	stdio: 'inherit',
-})
+function isPortInUse(port, hostname) {
+	return new Promise((resolve) => {
+		const socket = net.createConnection({
+			host: hostname,
+			port: Number(port),
+		})
 
-const ui = spawn(npmCommand, ['run', 'dev:ui'], {
-	env: uiEnv,
-	stdio: 'inherit',
-})
+		socket.once('connect', () => {
+			socket.destroy()
+			resolve(true)
+		})
+
+		socket.once('error', () => {
+			resolve(false)
+		})
+	})
+}
+
+function failForBusyPort(port, name) {
+	console.error(
+		`[kavla-swarm] ${name} port ${port} is already in use on ${host}. Kill the stale process first, for example: pkill -f 'bridge/server.ts'`
+	)
+	process.exit(1)
+}
 
 let shuttingDown = false
+let bridge = null
+let ui = null
 
 function shutdown(code = 0) {
 	if (shuttingDown) {
@@ -38,10 +57,34 @@ function shutdown(code = 0) {
 	}
 
 	shuttingDown = true
-	bridge.kill('SIGTERM')
-	ui.kill('SIGTERM')
+	if (bridge) {
+		bridge.kill('SIGTERM')
+	}
+	if (ui) {
+		ui.kill('SIGTERM')
+	}
 	process.exit(code)
 }
+
+const bridgePortBusy = await isPortInUse(bridgePort, host)
+if (bridgePortBusy) {
+	failForBusyPort(bridgePort, 'Bridge')
+}
+
+const uiPortBusy = await isPortInUse(uiPort, host)
+if (uiPortBusy) {
+	failForBusyPort(uiPort, 'UI')
+}
+
+bridge = spawn(npmCommand, ['run', 'dev:bridge'], {
+	env: bridgeEnv,
+	stdio: 'inherit',
+})
+
+ui = spawn(npmCommand, ['run', 'dev:ui'], {
+	env: uiEnv,
+	stdio: 'inherit',
+})
 
 bridge.on('exit', (code) => {
 	if (!shuttingDown) {

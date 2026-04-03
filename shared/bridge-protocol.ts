@@ -9,6 +9,7 @@ export interface CreateSessionRequest {
 	title?: string
 	cols?: number
 	rows?: number
+	shapeId?: string
 }
 
 export interface SessionSummary {
@@ -36,6 +37,11 @@ export interface SendInputRequest {
 export interface ResizeSessionRequest {
 	cols: number
 	rows: number
+}
+
+export interface TerminateSessionRequest {
+	shapeId?: string
+	reason?: string
 }
 
 export interface ErrorResponse {

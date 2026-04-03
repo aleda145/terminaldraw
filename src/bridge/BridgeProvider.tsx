@@ -16,6 +16,7 @@ import {
 	type SessionListResponse,
 	type SessionSummary,
 	type SendInputRequest,
+	type TerminateSessionRequest,
 } from '../../shared/bridge-protocol.ts'
 
 export interface BridgeConnectionState {
@@ -34,7 +35,7 @@ export interface BridgeContextValue {
 	createSession(request?: CreateSessionRequest): Promise<SessionSummary>
 	sendInput(sessionId: string, data: string): Promise<void>
 	resizeSession(sessionId: string, cols: number, rows: number): Promise<SessionSummary>
-	terminateSession(sessionId: string): Promise<void>
+	terminateSession(sessionId: string, request?: TerminateSessionRequest): Promise<void>
 	subscribeSession(sessionId: string, listener: () => void): () => void
 	getSessionSnapshot(sessionId: string): BridgeSessionSnapshot | null
 	subscribeConnection(listener: () => void): () => void
@@ -355,9 +356,10 @@ export function BridgeProvider({ children }: PropsWithChildren): ReactNode {
 				updateSession(payload.session)
 				return payload.session
 			},
-			async terminateSession(sessionId: string) {
+			async terminateSession(sessionId: string, request: TerminateSessionRequest = {}) {
 				const payload = await fetchJson<CreateSessionResponse>(`/sessions/${sessionId}/terminate`, {
 					method: 'POST',
+					body: JSON.stringify(request),
 				})
 				updateSession(payload.session)
 			},
