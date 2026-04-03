@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto'
+import { execFile as execFileCallback } from 'node:child_process'
+import { readlink } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename } from 'node:path'
+import { promisify } from 'node:util'
 import * as pty from 'node-pty'
 import type {
 	BridgeEvent,
@@ -14,6 +17,9 @@ const DEFAULT_ROWS = 28
 const MIN_COLS = 20
 const MIN_ROWS = 8
 const MAX_BACKLOG_CHARS = 1_000_000
+const CWD_POLL_INTERVAL_MS = 400
+
+const execFile = promisify(execFileCallback)
 
 type SessionListener = (event: BridgeEvent) => void
 
@@ -21,6 +27,8 @@ interface PtySession {
 	pty: pty.IPty
 	summary: SessionSummary
 	backlog: string
+	cwdPollTimer: ReturnType<typeof setInterval> | null
+	isPollingCwd: boolean
 }
 
 function getSpawnEnv() {
@@ -79,6 +87,42 @@ function defaultTitle(cwd: string) {
 	return basename(trimmed) || trimmed
 }
 
+async function readLinuxCwd(pid: number) {
+	return await readlink(`/proc/${pid}/cwd`)
+}
+
+async function readDarwinCwd(pid: number) {
+	const { stdout } = await execFile('lsof', ['-a', '-d', 'cwd', '-p', `${pid}`, '-Fn'])
+	const cwdLine = stdout
+		.split('\n')
+		.map((line) => line.trim())
+		.find((line) => line.startsWith('n'))
+
+	return cwdLine ? cwdLine.slice(1) : null
+}
+
+async function readPtyCwd(pid: number) {
+	if (!Number.isInteger(pid) || pid <= 0) {
+		return null
+	}
+
+	try {
+		if (process.platform === 'linux') {
+			return await readLinuxCwd(pid)
+		}
+
+		if (process.platform === 'darwin') {
+			return await readDarwinCwd(pid)
+		}
+	} catch (error) {
+		if (!(error instanceof Error) || !('code' in error) || error.code !== 'ENOENT') {
+			console.warn(`Failed to read cwd for PTY pid ${pid}`, error)
+		}
+	}
+
+	return null
+}
+
 export class SessionManager {
 	private readonly sessions = new Map<string, PtySession>()
 	private readonly listeners = new Set<SessionListener>()
@@ -123,6 +167,8 @@ export class SessionManager {
 				pty: child,
 				summary: createSummary(id, title, cwd, 'running', cols, rows, null),
 				backlog: '',
+				cwdPollTimer: null,
+				isPollingCwd: false,
 			}
 
 			child.onData((chunk) => {
@@ -145,6 +191,8 @@ export class SessionManager {
 					return
 				}
 
+				this.stopTrackingCwd(existing)
+
 				existing.summary = {
 					...existing.summary,
 					status: 'exited',
@@ -158,6 +206,7 @@ export class SessionManager {
 			})
 
 			this.sessions.set(id, session)
+			this.startTrackingCwd(id, session)
 			this.emit({
 				type: 'session.created',
 				session: { ...session.summary },
@@ -223,6 +272,7 @@ export class SessionManager {
 
 	destroyAll() {
 		for (const session of this.sessions.values()) {
+			this.stopTrackingCwd(session)
 			try {
 				session.pty.kill()
 			} catch (error) {
@@ -244,5 +294,50 @@ export class SessionManager {
 		for (const listener of this.listeners) {
 			listener(event)
 		}
+	}
+
+	private startTrackingCwd(sessionId: string, session: PtySession) {
+		const poll = async () => {
+			const current = this.sessions.get(sessionId)
+			if (!current || current.summary.status !== 'running' || current.isPollingCwd) {
+				return
+			}
+
+			current.isPollingCwd = true
+
+			try {
+				const cwd = await readPtyCwd(current.pty.pid)
+				if (!cwd || cwd === current.summary.cwd) {
+					return
+				}
+
+				current.summary = {
+					...current.summary,
+					cwd,
+				}
+
+				this.emit({
+					type: 'session.state',
+					session: { ...current.summary },
+				})
+			} finally {
+				current.isPollingCwd = false
+			}
+		}
+
+		session.cwdPollTimer = setInterval(() => {
+			void poll()
+		}, CWD_POLL_INTERVAL_MS)
+
+		void poll()
+	}
+
+	private stopTrackingCwd(session: PtySession) {
+		if (session.cwdPollTimer === null) {
+			return
+		}
+
+		clearInterval(session.cwdPollTimer)
+		session.cwdPollTimer = null
 	}
 }
