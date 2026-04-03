@@ -1,19 +1,50 @@
-<div alt style="text-align: center; transform: scale(.5);">
-	<picture>
-		<source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/tldraw/tldraw/main/assets/github-hero-dark.png" />
-		<img alt="tldraw" src="https://raw.githubusercontent.com/tldraw/tldraw/main/assets/github-hero-light.png" />
-	</picture>
-</div>
+## Kavla Swarm
 
-This repo contains a template you can copy for using [tldraw](https://github.com/tldraw/tldraw) with the [Vite](https://vitejs.dev/) development environment.
+`kavla-swarm` is a local-first terminal canvas built on top of `tldraw`.
+
+Each terminal shape is backed by a real PTY session on the user's machine:
+
+- the React app runs on `http://127.0.0.1:5173`
+- a local bridge runs on `http://127.0.0.1:4317`
+- terminal rendering is handled by `xterm.js`
+- shell execution is handled by `node-pty`
+
+The canvas persists locally through `tldraw`'s `persistenceKey`, while shell sessions stay alive inside the bridge so the UI can reconnect after reload.
 
 ## Local development
 
-Install dependencies with `yarn` or `npm install`.
+Install dependencies:
 
-Run the development server with `yarn dev` or `npm run dev`.
+```bash
+npm install
+```
 
-Open `http://localhost:5173/` in your browser to see the app.
+Run both the UI and the localhost bridge:
+
+```bash
+npm run dev
+```
+
+This generates a short-lived bridge token, starts the PTY bridge, and then starts Vite.
+
+Open `http://127.0.0.1:5173/` in your browser.
+
+## Scripts
+
+```bash
+npm run dev         # UI + localhost bridge
+npm run dev:ui      # Vite only
+npm run dev:bridge  # localhost PTY bridge only
+npm run bridge      # one-shot bridge launch
+npm run typecheck
+npm run build
+```
+
+## Notes
+
+- v1 is local-only and single-user.
+- The bridge only binds to loopback and rejects requests from unexpected origins.
+- Deleting a terminal shape terminates the underlying PTY session.
 
 ## License
 

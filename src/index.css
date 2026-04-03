@@ -1,7 +1,202 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700&display=swap');
 @import url('tldraw/tldraw.css');
+@import url('@xterm/xterm/css/xterm.css');
 
+html,
 body {
-	font-family: 'Inter', sans-serif;
+	margin: 0;
+	font-family: 'Iosevka Etoile', 'Avenir Next', 'Segoe UI', sans-serif;
 	overscroll-behavior: none;
+	background: #f3efe7;
+}
+
+#root {
+	position: fixed;
+	inset: 0;
+}
+
+button {
+	font: inherit;
+}
+
+.ks-app-shell {
+	position: fixed;
+	inset: 0;
+	background:
+		radial-gradient(circle at top left, rgba(255, 182, 72, 0.24), transparent 30%),
+		radial-gradient(circle at bottom right, rgba(0, 157, 255, 0.14), transparent 25%),
+		#f3efe7;
+}
+
+.ks-overlay {
+	position: absolute;
+	top: 18px;
+	left: 18px;
+	z-index: 30;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	pointer-events: auto;
+}
+
+.ks-primary-button,
+.ks-terminal-button {
+	border: 2px solid #101010;
+	border-radius: 999px;
+	background: #101010;
+	color: #f6f3eb;
+	font-size: 13px;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	padding: 10px 16px;
+	box-shadow: 0 8px 18px rgba(17, 17, 17, 0.18);
+	cursor: pointer;
+}
+
+.ks-primary-button:disabled {
+	cursor: progress;
+	opacity: 0.7;
+}
+
+.ks-bridge-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	border: 2px solid #101010;
+	border-radius: 999px;
+	padding: 9px 14px;
+	background: rgba(255, 252, 246, 0.88);
+	backdrop-filter: blur(10px);
+	font-size: 12px;
+	font-weight: 700;
+	color: #101010;
+}
+
+.ks-bridge-dot {
+	width: 9px;
+	height: 9px;
+	border-radius: 999px;
+	background: #e39b2b;
+}
+
+.ks-bridge-badge-ready .ks-bridge-dot {
+	background: #3aa76d;
+}
+
+.ks-bridge-badge-error .ks-bridge-dot {
+	background: #d9544d;
+}
+
+.ks-terminal-shell {
+	pointer-events: all;
+}
+
+.ks-terminal-frame {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	border: 2px solid #111111;
+	border-radius: 18px;
+	background:
+		linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 24%),
+		#0f0f10;
+	box-shadow:
+		0 14px 28px rgba(17, 17, 17, 0.2),
+		inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.ks-terminal-header {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 12px 14px;
+	background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+	border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+	cursor: grab;
+}
+
+.ks-terminal-status {
+	flex: none;
+	width: 12px;
+	height: 12px;
+	border-radius: 999px;
+	background: #e39b2b;
+	box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.08);
+}
+
+.ks-terminal-status-running {
+	background: #3aa76d;
+}
+
+.ks-terminal-status-exited,
+.ks-terminal-status-error {
+	background: #d9544d;
+}
+
+.ks-terminal-heading {
+	min-width: 0;
+	flex: 1;
+}
+
+.ks-terminal-title {
+	font-size: 13px;
+	font-weight: 800;
+	color: #f6f3eb;
+	text-transform: lowercase;
+}
+
+.ks-terminal-cwd {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 11px;
+	color: rgba(246, 243, 235, 0.68);
+}
+
+.ks-terminal-actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.ks-terminal-button {
+	padding: 8px 12px;
+	font-size: 11px;
+	background: rgba(246, 243, 235, 0.08);
+	color: #f6f3eb;
+	box-shadow: none;
+}
+
+.ks-terminal-button-danger {
+	background: rgba(217, 84, 77, 0.18);
+}
+
+.ks-terminal-body {
+	flex: 1;
+	min-height: 0;
+	background: #111111;
+}
+
+.ks-terminal-viewport {
+	width: 100%;
+	height: 100%;
+	padding: 10px 12px 12px;
+	box-sizing: border-box;
+}
+
+.ks-terminal-empty {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	height: 100%;
+	padding: 20px;
+	box-sizing: border-box;
+	font-size: 13px;
+	line-height: 1.5;
+	color: rgba(246, 243, 235, 0.8);
+}
+
+.ks-terminal-empty p {
+	margin: 0 0 10px;
 }

@@ -1,0 +1,248 @@
+import { randomUUID } from 'node:crypto'
+import { homedir } from 'node:os'
+import { basename } from 'node:path'
+import * as pty from 'node-pty'
+import type {
+	BridgeEvent,
+	CreateSessionRequest,
+	SessionSummary,
+	SessionStatus,
+} from '../shared/bridge-protocol.ts'
+
+const DEFAULT_COLS = 96
+const DEFAULT_ROWS = 28
+const MIN_COLS = 20
+const MIN_ROWS = 8
+const MAX_BACKLOG_CHARS = 1_000_000
+
+type SessionListener = (event: BridgeEvent) => void
+
+interface PtySession {
+	pty: pty.IPty
+	summary: SessionSummary
+	backlog: string
+}
+
+function getSpawnEnv() {
+	return Object.fromEntries(
+		Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+	)
+}
+
+function clampSize(value: number | undefined, fallback: number, minimum: number) {
+	if (typeof value !== 'number' || !Number.isFinite(value)) {
+		return fallback
+	}
+
+	return Math.max(minimum, Math.round(value))
+}
+
+function getDefaultCwd() {
+	return process.env.PWD || process.cwd() || homedir()
+}
+
+function resolveShell() {
+	const preferredShell = process.env.SHELL?.trim()
+	if (preferredShell) {
+		return preferredShell
+	}
+
+	return process.platform === 'darwin' ? '/bin/zsh' : '/bin/bash'
+}
+
+function createSummary(
+	id: string,
+	title: string,
+	cwd: string,
+	status: SessionStatus,
+	cols: number,
+	rows: number,
+	exitCode: number | null
+): SessionSummary {
+	return {
+		id,
+		title,
+		cwd,
+		status,
+		cols,
+		rows,
+		exitCode,
+	}
+}
+
+function defaultTitle(cwd: string) {
+	const trimmed = cwd.trim()
+	if (!trimmed) {
+		return 'shell'
+	}
+
+	return basename(trimmed) || trimmed
+}
+
+export class SessionManager {
+	private readonly sessions = new Map<string, PtySession>()
+	private readonly listeners = new Set<SessionListener>()
+
+	listSessions(): SessionSummary[] {
+		return [...this.sessions.values()].map(({ summary }) => ({ ...summary }))
+	}
+
+	getSnapshotEvents(): BridgeEvent[] {
+		return [...this.sessions.values()].map(({ summary, backlog }) => ({
+			type: 'session.snapshot',
+			session: { ...summary },
+			backlog,
+		}))
+	}
+
+	subscribe(listener: SessionListener) {
+		this.listeners.add(listener)
+		return () => {
+			this.listeners.delete(listener)
+		}
+	}
+
+	createSession(request: CreateSessionRequest = {}) {
+		const id = randomUUID()
+		const cwd = request.cwd?.trim() || getDefaultCwd()
+		const cols = clampSize(request.cols, DEFAULT_COLS, MIN_COLS)
+		const rows = clampSize(request.rows, DEFAULT_ROWS, MIN_ROWS)
+		const title = request.title?.trim() || defaultTitle(cwd)
+		const shell = resolveShell()
+
+		try {
+			const child = pty.spawn(shell, [], {
+				name: 'xterm-256color',
+				cwd,
+				env: getSpawnEnv(),
+				cols,
+				rows,
+			})
+
+			const session: PtySession = {
+				pty: child,
+				summary: createSummary(id, title, cwd, 'running', cols, rows, null),
+				backlog: '',
+			}
+
+			child.onData((chunk) => {
+				const existing = this.sessions.get(id)
+				if (!existing) {
+					return
+				}
+
+				existing.backlog = `${existing.backlog}${chunk}`.slice(-MAX_BACKLOG_CHARS)
+				this.emit({
+					type: 'session.output',
+					sessionId: id,
+					chunk,
+				})
+			})
+
+			child.onExit(({ exitCode }) => {
+				const existing = this.sessions.get(id)
+				if (!existing) {
+					return
+				}
+
+				existing.summary = {
+					...existing.summary,
+					status: 'exited',
+					exitCode,
+				}
+
+				this.emit({
+					type: 'session.exit',
+					session: { ...existing.summary },
+				})
+			})
+
+			this.sessions.set(id, session)
+			this.emit({
+				type: 'session.created',
+				session: { ...session.summary },
+			})
+
+			return { ...session.summary }
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error)
+			this.emit({
+				type: 'session.error',
+				sessionId: id,
+				message,
+			})
+			throw error
+		}
+	}
+
+	sendInput(sessionId: string, data: string) {
+		const session = this.requireSession(sessionId)
+		if (session.summary.status !== 'running') {
+			throw new Error('Cannot send input to a non-running session.')
+		}
+
+		session.pty.write(data)
+	}
+
+	resizeSession(sessionId: string, cols: number, rows: number) {
+		const session = this.requireSession(sessionId)
+		const nextCols = clampSize(cols, session.summary.cols, MIN_COLS)
+		const nextRows = clampSize(rows, session.summary.rows, MIN_ROWS)
+
+		if (session.summary.cols === nextCols && session.summary.rows === nextRows) {
+			return { ...session.summary }
+		}
+
+		session.summary = {
+			...session.summary,
+			cols: nextCols,
+			rows: nextRows,
+		}
+
+		if (session.summary.status === 'running') {
+			session.pty.resize(nextCols, nextRows)
+		}
+
+		this.emit({
+			type: 'session.state',
+			session: { ...session.summary },
+		})
+
+		return { ...session.summary }
+	}
+
+	terminateSession(sessionId: string) {
+		const session = this.requireSession(sessionId)
+
+		if (session.summary.status === 'running') {
+			session.pty.kill()
+		}
+
+		return { ...session.summary }
+	}
+
+	destroyAll() {
+		for (const session of this.sessions.values()) {
+			try {
+				session.pty.kill()
+			} catch (error) {
+				console.error('Failed to kill PTY session', error)
+			}
+		}
+	}
+
+	private requireSession(sessionId: string) {
+		const session = this.sessions.get(sessionId)
+		if (!session) {
+			throw new Error(`Unknown session: ${sessionId}`)
+		}
+
+		return session
+	}
+
+	private emit(event: BridgeEvent) {
+		for (const listener of this.listeners) {
+			listener(event)
+		}
+	}
+}
