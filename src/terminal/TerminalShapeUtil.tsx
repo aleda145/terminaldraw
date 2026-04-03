@@ -5,9 +5,9 @@ import {
 	type TLResizeInfo,
 	resizeBox,
 } from 'tldraw'
-import type { PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, type PointerEvent as ReactPointerEvent } from 'react'
 import { useBridge, useBridgeConnection, useBridgeSession } from '../bridge/useBridge.ts'
-import { respawnTerminalShape } from '../app/createTerminalShape.ts'
+import { respawnTerminalShape, spawnTerminalSessionForShape } from '../app/createTerminalShape.ts'
 import { TerminalViewport } from './TerminalViewport.tsx'
 import { terminalShapeMigrations } from './terminal-shape-migrations.ts'
 import { terminalShapeProps } from './terminal-shape-props.ts'
@@ -79,7 +79,17 @@ function TerminalShapeComponent({ editor, shape }: { editor: Editor; shape: Term
 	const status = liveSummary?.status ?? getEffectiveStatus(shape, !!liveSummary, connection.hydrated)
 	const title = liveSummary?.title ?? shape.props.title
 	const cwd = liveSummary?.cwd ?? shape.props.cwd
-	const canRespawn = status !== 'running'
+	const canRespawn = status === 'error' || status === 'exited'
+
+	useEffect(() => {
+		if (shape.props.sessionId || shape.props.status !== 'creating') {
+			return
+		}
+
+		void spawnTerminalSessionForShape(editor, bridge, shape.id).catch((error) => {
+			console.error('Failed to spawn session for terminal shape', error)
+		})
+	}, [bridge, editor, shape.id, shape.props.sessionId, shape.props.status])
 
 	const handleBodyPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
 		editor.select(shape.id)

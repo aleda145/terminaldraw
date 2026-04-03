@@ -1,50 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Tldraw, type Editor } from 'tldraw'
-import { createTerminalShape } from './app/createTerminalShape.ts'
 import { BridgeProvider } from './bridge/BridgeProvider.tsx'
-import { useBridge, useBridgeConnection } from './bridge/useBridge.ts'
+import { useBridge } from './bridge/useBridge.ts'
+import { TerminalShapeTool } from './terminal/TerminalShapeTool.ts'
 import { TerminalShapeUtil } from './terminal/TerminalShapeUtil.tsx'
 import type { TerminalShape } from './terminal/terminal-shape-types.ts'
+import { uiComponents, uiOverrides } from './ui-overrides.tsx'
 
 const shapeUtils = [TerminalShapeUtil]
-
-function CanvasOverlay({ editor }: { editor: Editor }) {
-	const bridge = useBridge()
-	const connection = useBridgeConnection()
-	const [creating, setCreating] = useState(false)
-
-	return (
-		<div className="ks-overlay">
-			<button
-				className="ks-primary-button"
-				disabled={creating}
-				onClick={async () => {
-					setCreating(true)
-					try {
-						await createTerminalShape(editor, bridge)
-					} catch (error) {
-						console.error('Failed to create terminal', error)
-					} finally {
-						setCreating(false)
-					}
-				}}
-				type="button"
-			>
-				{creating ? 'Spawning shell…' : 'New terminal'}
-			</button>
-			<div className={`ks-bridge-badge ks-bridge-badge-${connection.status}`}>
-				<span className="ks-bridge-dot" />
-				<span>
-					{connection.status === 'ready'
-						? 'Bridge online'
-						: connection.status === 'connecting'
-							? 'Bridge connecting'
-							: 'Bridge offline'}
-				</span>
-			</div>
-		</div>
-	)
-}
+const tools = [TerminalShapeTool]
 
 function SessionCleanup({ editor }: { editor: Editor }) {
 	const bridge = useBridge()
@@ -74,8 +38,14 @@ function CanvasApp() {
 
 	return (
 		<div className="ks-app-shell">
-			<Tldraw persistenceKey="kavla-swarm-canvas" shapeUtils={shapeUtils} onMount={setEditor} />
-			{editor ? <CanvasOverlay editor={editor} /> : null}
+			<Tldraw
+				components={uiComponents}
+				overrides={uiOverrides}
+				persistenceKey="kavla-swarm-canvas"
+				shapeUtils={shapeUtils}
+				tools={tools}
+				onMount={setEditor}
+			/>
 			{editor ? <SessionCleanup editor={editor} /> : null}
 		</div>
 	)

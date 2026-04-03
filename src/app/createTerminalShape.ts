@@ -1,40 +1,10 @@
-import { createShapeId, type Editor } from 'tldraw'
+import type { Editor } from 'tldraw'
 import type { CreateSessionRequest, SessionSummary } from '../../shared/bridge-protocol.ts'
 import type { BridgeContextValue } from '../bridge/BridgeProvider.tsx'
 import type { TerminalShape } from '../terminal/terminal-shape-types.ts'
 
-const DEFAULT_WIDTH = 720
-const DEFAULT_HEIGHT = 420
-const DEFAULT_COLS = 96
-const DEFAULT_ROWS = 28
-
 type TerminalBridgeClient = Pick<BridgeContextValue, 'createSession' | 'terminateSession'>
-
-function createTerminalShapeRecord(editor: Editor, shapeId = createShapeId()) {
-	const viewport = editor.getViewportPageBounds()
-	const x = viewport.center.x - DEFAULT_WIDTH / 2
-	const y = viewport.center.y - DEFAULT_HEIGHT / 2
-
-	editor.createShape<TerminalShape>({
-		id: shapeId,
-		type: 'terminal',
-		x,
-		y,
-		props: {
-			sessionId: null,
-			title: 'shell',
-			cwd: '',
-			status: 'creating',
-			cols: DEFAULT_COLS,
-			rows: DEFAULT_ROWS,
-			w: DEFAULT_WIDTH,
-			h: DEFAULT_HEIGHT,
-		},
-	})
-
-	editor.select(shapeId)
-	return shapeId
-}
+const pendingSessionCreations = new Set<TerminalShape['id']>()
 
 function applySessionToShape(editor: Editor, shapeId: TerminalShape['id'], session: SessionSummary) {
 	editor.updateShape<TerminalShape>({
@@ -69,19 +39,42 @@ function getCreateRequestFromShape(shape: TerminalShape): CreateSessionRequest {
 	}
 }
 
-export async function createTerminalShape(editor: Editor, bridge: TerminalBridgeClient) {
-	const shapeId = createTerminalShapeRecord(editor)
+export async function spawnTerminalSessionForShape(
+	editor: Editor,
+	bridge: TerminalBridgeClient,
+	shapeId: TerminalShape['id']
+) {
+	const shape = editor.getShape<TerminalShape>(shapeId)
+
+	if (!shape || shape.props.sessionId || shape.props.status !== 'creating') {
+		return
+	}
+
+	if (pendingSessionCreations.has(shapeId)) {
+		return
+	}
+
+	pendingSessionCreations.add(shapeId)
 
 	try {
-		const session = await bridge.createSession({
-			cols: DEFAULT_COLS,
-			rows: DEFAULT_ROWS,
-		})
+		const session = await bridge.createSession(getCreateRequestFromShape(shape))
+		const current = editor.getShape<TerminalShape>(shapeId)
+
+		if (!current || current.props.sessionId || current.props.status !== 'creating') {
+			await bridge.terminateSession(session.id).catch((error) => {
+				console.warn('Failed to terminate orphaned terminal session', error)
+			})
+			return
+		}
+
 		applySessionToShape(editor, shapeId, session)
-		return shapeId
 	} catch (error) {
-		applyErrorToShape(editor, shapeId)
+		if (editor.getShape<TerminalShape>(shapeId)) {
+			applyErrorToShape(editor, shapeId)
+		}
 		throw error
+	} finally {
+		pendingSessionCreations.delete(shapeId)
 	}
 }
 
@@ -109,8 +102,7 @@ export async function respawnTerminalShape(
 	})
 
 	try {
-		const session = await bridge.createSession(getCreateRequestFromShape(shape))
-		applySessionToShape(editor, shape.id, session)
+		await spawnTerminalSessionForShape(editor, bridge, shape.id)
 	} catch (error) {
 		applyErrorToShape(editor, shape.id)
 		throw error
