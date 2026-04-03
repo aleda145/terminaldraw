@@ -55,7 +55,7 @@ export class TerminalShapeUtil extends BaseBoxShapeUtil<TerminalShape> {
 	}
 
 	indicator(shape: TerminalShape) {
-		return <rect width={shape.props.w} height={shape.props.h} rx={18} ry={18} />
+		return <rect width={shape.props.w} height={shape.props.h} rx={10} ry={10} />
 	}
 }
 
@@ -80,6 +80,14 @@ function TerminalShapeComponent({ editor, shape }: { editor: Editor; shape: Term
 	const title = liveSummary?.title ?? shape.props.title
 	const cwd = liveSummary?.cwd ?? shape.props.cwd
 	const canRespawn = status === 'error' || status === 'exited'
+	const statusLabel =
+		status === 'running'
+			? 'connected'
+			: status === 'creating'
+				? 'starting'
+				: status === 'error'
+					? 'disconnected'
+					: 'exited'
 
 	useEffect(() => {
 		if (shape.props.sessionId || shape.props.status !== 'creating') {
@@ -153,7 +161,11 @@ function TerminalShapeComponent({ editor, shape }: { editor: Editor; shape: Term
 				<div className="ks-terminal-header">
 					<div className={`ks-terminal-status ks-terminal-status-${status}`} />
 					<div className="ks-terminal-heading">
-						<div className="ks-terminal-title">{title || 'shell'}</div>
+						<div className="ks-terminal-title">
+							{title || 'terminal'}
+							<span className="ks-terminal-title-separator"> — </span>
+							<span className="ks-terminal-title-status">{statusLabel}</span>
+						</div>
 						<div className="ks-terminal-cwd">{cwd || 'spawning local shell'}</div>
 					</div>
 					<div className="ks-terminal-actions">

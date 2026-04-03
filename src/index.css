@@ -27,19 +27,6 @@ button {
 		#f3efe7;
 }
 
-.ks-terminal-button {
-	border: 2px solid #101010;
-	border-radius: 999px;
-	background: #101010;
-	color: #f6f3eb;
-	font-size: 13px;
-	font-weight: 700;
-	letter-spacing: 0.02em;
-	padding: 10px 16px;
-	box-shadow: 0 8px 18px rgba(17, 17, 17, 0.18);
-	cursor: pointer;
-}
-
 .ks-terminal-shell {
 	pointer-events: all;
 }
@@ -50,105 +37,123 @@ button {
 	width: 100%;
 	height: 100%;
 	overflow: hidden;
-	border: 2px solid #111111;
-	border-radius: 18px;
-	background:
-		linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 24%),
-		#0f0f10;
-	box-shadow:
-		0 14px 28px rgba(17, 17, 17, 0.2),
-		inset 0 1px 0 rgba(255, 255, 255, 0.06);
+	border: 4px solid #000000;
+	border-radius: 10px;
+	background: #1a1a2e;
+	box-shadow: 0 12px 24px rgba(15, 23, 42, 0.18);
 }
 
 .ks-terminal-header {
 	display: flex;
 	align-items: center;
-	gap: 12px;
-	padding: 12px 14px;
-	background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
-	border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+	gap: 8px;
+	padding: 8px 12px;
+	background: #16213e;
+	border-bottom: 2px solid #000000;
 	cursor: grab;
 }
 
 .ks-terminal-status {
 	flex: none;
-	width: 12px;
-	height: 12px;
+	width: 10px;
+	height: 10px;
 	border-radius: 999px;
-	background: #e39b2b;
-	box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.08);
+	background: #94a3b8;
+	border: 1px solid rgba(0, 0, 0, 0.5);
 }
 
 .ks-terminal-status-running {
-	background: #3aa76d;
+	background: #4ade80;
 }
 
 .ks-terminal-status-exited,
 .ks-terminal-status-error {
-	background: #d9544d;
+	background: #ef4444;
 }
 
 .ks-terminal-heading {
 	min-width: 0;
 	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
 }
 
 .ks-terminal-title {
-	font-size: 13px;
-	font-weight: 800;
-	color: #f6f3eb;
-	text-transform: lowercase;
+	font-family: 'JetBrains Mono', 'Fira Code', 'IBM Plex Mono', monospace;
+	font-size: 12px;
+	font-weight: 600;
+	color: #94a3b8;
+	letter-spacing: 0;
+}
+
+.ks-terminal-title-separator,
+.ks-terminal-title-status {
+	color: #94a3b8;
 }
 
 .ks-terminal-cwd {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+	font-family: 'JetBrains Mono', 'Fira Code', 'IBM Plex Mono', monospace;
 	font-size: 11px;
-	color: rgba(246, 243, 235, 0.68);
+	color: #e2e8f0;
 }
 
 .ks-terminal-actions {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: 6px;
 }
 
 .ks-terminal-button {
+	border: 1px solid rgba(148, 163, 184, 0.35);
+	border-radius: 6px;
+	background: #0f172a;
+	color: #cbd5e1;
+	font-family: 'JetBrains Mono', 'Fira Code', 'IBM Plex Mono', monospace;
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
 	padding: 8px 12px;
-	font-size: 11px;
-	background: rgba(246, 243, 235, 0.08);
-	color: #f6f3eb;
+	text-transform: uppercase;
 	box-shadow: none;
+	cursor: pointer;
 }
 
 .ks-terminal-button-danger {
-	background: rgba(217, 84, 77, 0.18);
+	background: #3b1720;
+	border-color: rgba(239, 68, 68, 0.4);
+	color: #fecaca;
 }
 
 .ks-terminal-body {
 	flex: 1;
 	min-height: 0;
-	background: #111111;
+	background: #1a1a2e;
 }
 
 .ks-terminal-viewport {
 	width: 100%;
 	height: 100%;
-	padding: 10px 12px 12px;
+	padding: 10px 14px;
 	box-sizing: border-box;
 }
 
 .ks-terminal-empty {
 	display: flex;
 	flex-direction: column;
-	justify-content: center;
+	justify-content: flex-start;
 	height: 100%;
-	padding: 20px;
+	padding: 10px 14px;
 	box-sizing: border-box;
-	font-size: 13px;
+	font-family: 'JetBrains Mono', 'Fira Code', 'IBM Plex Mono', monospace;
+	font-size: 11px;
 	line-height: 1.5;
-	color: rgba(246, 243, 235, 0.8);
+	color: #e2e8f0;
+	background: transparent;
+	white-space: pre-wrap;
 }
 
 .ks-terminal-empty p {
