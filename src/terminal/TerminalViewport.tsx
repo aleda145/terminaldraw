@@ -17,8 +17,10 @@ export function TerminalViewport({ sessionId, cols, rows, onSizeChange }: Termin
 	const terminalRef = useRef<Terminal | null>(null)
 	const fitAddonRef = useRef<FitAddon | null>(null)
 	const lastBufferRef = useRef('')
+	const lastBufferVersionRef = useRef(0)
 	const lastSizeRef = useRef({ cols, rows })
 	const onSizeChangeRef = useRef(onSizeChange)
+	const suppressedInputWritersRef = useRef(0)
 
 	onSizeChangeRef.current = onSizeChange
 
@@ -89,6 +91,10 @@ export function TerminalViewport({ sessionId, cols, rows, onSizeChange }: Termin
 		resizeObserver.observe(containerRef.current)
 
 		const dataSubscription = terminal.onData((data) => {
+			if (suppressedInputWritersRef.current > 0) {
+				return
+			}
+
 			void bridge.sendInput(sessionId, data).catch((error) => {
 				console.error('Failed to send terminal input', error)
 			})
@@ -104,27 +110,48 @@ export function TerminalViewport({ sessionId, cols, rows, onSizeChange }: Termin
 			terminalRef.current = null
 			fitAddonRef.current = null
 			lastBufferRef.current = ''
+			lastBufferVersionRef.current = 0
+			suppressedInputWritersRef.current = 0
 		}
 	}, [bridge, sessionId])
 
 	useEffect(() => {
 		const terminal = terminalRef.current
 		const nextBuffer = session?.buffer ?? ''
+		const nextBufferVersion = session?.bufferVersion ?? 0
 
 		if (!terminal) {
 			return
 		}
 
-		if (nextBuffer === lastBufferRef.current) {
+		if (
+			nextBuffer === lastBufferRef.current &&
+			nextBufferVersion === lastBufferVersionRef.current
+		) {
 			return
 		}
 
-		if (!nextBuffer.startsWith(lastBufferRef.current)) {
+		const writeReplay = (data: string) => {
+			if (data.length === 0) {
+				return
+			}
+
+			suppressedInputWritersRef.current += 1
+			terminal.write(data, () => {
+				suppressedInputWritersRef.current = Math.max(0, suppressedInputWritersRef.current - 1)
+			})
+		}
+
+		if (
+			nextBufferVersion !== lastBufferVersionRef.current ||
+			!nextBuffer.startsWith(lastBufferRef.current)
+		) {
 			terminal.reset()
 			if (nextBuffer.length > 0) {
-				terminal.write(nextBuffer)
+				writeReplay(nextBuffer)
 			}
 			lastBufferRef.current = nextBuffer
+			lastBufferVersionRef.current = nextBufferVersion
 			return
 		}
 
@@ -133,7 +160,8 @@ export function TerminalViewport({ sessionId, cols, rows, onSizeChange }: Termin
 			terminal.write(chunk)
 		}
 		lastBufferRef.current = nextBuffer
-	}, [session?.buffer])
+		lastBufferVersionRef.current = nextBufferVersion
+	}, [session?.buffer, session?.bufferVersion])
 
 	return <div className="ks-terminal-viewport" ref={containerRef} />
 }

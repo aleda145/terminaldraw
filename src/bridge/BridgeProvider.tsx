@@ -27,6 +27,7 @@ export interface BridgeConnectionState {
 export interface BridgeSessionSnapshot {
 	summary: SessionSummary
 	buffer: string
+	bufferVersion: number
 }
 
 export interface BridgeContextValue {
@@ -118,6 +119,7 @@ export function BridgeProvider({ children }: PropsWithChildren): ReactNode {
 			sessionsRef.current.set(session.id, {
 				summary: session,
 				buffer: previous?.buffer ?? '',
+				bufferVersion: previous?.bufferVersion ?? 0,
 			})
 			notifySession(session.id)
 		}
@@ -137,6 +139,10 @@ export function BridgeProvider({ children }: PropsWithChildren): ReactNode {
 			buffer = options.replaceBuffer.slice(-MAX_BUFFER_CHARS)
 		}
 
+		const previousVersion = previous?.bufferVersion ?? 0
+		const bufferVersion =
+			typeof options?.replaceBuffer === 'string' ? previousVersion + 1 : previousVersion
+
 		if (typeof options?.appendChunk === 'string' && options.appendChunk.length > 0) {
 			buffer = `${buffer}${options.appendChunk}`.slice(-MAX_BUFFER_CHARS)
 		}
@@ -144,6 +150,7 @@ export function BridgeProvider({ children }: PropsWithChildren): ReactNode {
 		sessionsRef.current.set(session.id, {
 			summary: session,
 			buffer,
+			bufferVersion,
 		})
 		notifySession(session.id)
 	}
