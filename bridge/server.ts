@@ -15,14 +15,14 @@ import {
 	type TerminateSessionRequest,
 } from '../shared/bridge-protocol.ts'
 
-const bridgeHost = process.env.KAVLA_SWARM_BRIDGE_HOST || DEFAULT_BRIDGE_HOST
-const bridgePort = Number.parseInt(process.env.KAVLA_SWARM_BRIDGE_PORT || `${DEFAULT_BRIDGE_PORT}`, 10)
-const bridgeToken = process.env.KAVLA_SWARM_BRIDGE_TOKEN
-const uiOrigin = process.env.KAVLA_SWARM_UI_ORIGIN || DEFAULT_UI_ORIGIN
+const bridgeHost = process.env.TERMINALDRAW_BRIDGE_HOST || DEFAULT_BRIDGE_HOST
+const bridgePort = Number.parseInt(process.env.TERMINALDRAW_BRIDGE_PORT || `${DEFAULT_BRIDGE_PORT}`, 10)
+const bridgeToken = process.env.TERMINALDRAW_BRIDGE_TOKEN
+const uiOrigin = process.env.TERMINALDRAW_UI_ORIGIN || DEFAULT_UI_ORIGIN
 const allowedOrigins = new Set([uiOrigin, 'http://127.0.0.1:5173', 'http://localhost:5173'])
 
 if (!bridgeToken) {
-	throw new Error('Missing KAVLA_SWARM_BRIDGE_TOKEN.')
+	throw new Error('Missing TERMINALDRAW_BRIDGE_TOKEN.')
 }
 
 const sessionManager = new SessionManager()
@@ -226,5 +226,5 @@ process.on('SIGINT', shutdown)
 process.on('SIGTERM', shutdown)
 
 server.listen(bridgePort, bridgeHost, () => {
-	console.log(`kavla-swarm bridge listening on http://${bridgeHost}:${bridgePort}`)
+	console.log(`terminaldraw bridge listening on http://${bridgeHost}:${bridgePort}`)
 })

@@ -8,6 +8,7 @@ export interface TerminalShapeProps {
 	status: SessionStatus
 	cols: number
 	rows: number
+	fontSize: number
 	w: number
 	h: number
 }

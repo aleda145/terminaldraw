@@ -7,10 +7,17 @@ interface TerminalViewportProps {
 	sessionId: string
 	cols: number
 	rows: number
+	fontSize: number
 	onSizeChange: (cols: number, rows: number) => void
 }
 
-export function TerminalViewport({ sessionId, cols, rows, onSizeChange }: TerminalViewportProps) {
+export function TerminalViewport({
+	sessionId,
+	cols,
+	rows,
+	fontSize,
+	onSizeChange,
+}: TerminalViewportProps) {
 	const bridge = useBridge()
 	const session = useBridgeSession(sessionId)
 	const containerRef = useRef<HTMLDivElement | null>(null)
@@ -37,7 +44,7 @@ export function TerminalViewport({ sessionId, cols, rows, onSizeChange }: Termin
 			scrollback: 5000,
 			fontFamily:
 				'"JetBrains Mono", "Fira Code", "IBM Plex Mono", "SFMono-Regular", "Menlo", "Monaco", "Consolas", monospace',
-			fontSize: 12,
+			fontSize,
 			lineHeight: 1.35,
 			theme: {
 				background: '#1a1a2e',
@@ -113,7 +120,7 @@ export function TerminalViewport({ sessionId, cols, rows, onSizeChange }: Termin
 			lastBufferVersionRef.current = 0
 			suppressedInputWritersRef.current = 0
 		}
-	}, [bridge, sessionId])
+	}, [bridge, fontSize, sessionId])
 
 	useEffect(() => {
 		const terminal = terminalRef.current

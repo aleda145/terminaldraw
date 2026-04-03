@@ -227,13 +227,13 @@ export class SessionManager {
 				})
 
 				console.info(
-					`[kavla-swarm bridge] terminal closed ${formatSessionLog(existing)} exitCode=${exitCode} reason=${existing.closeReason ?? 'process_exit'}`
+					`[terminaldraw bridge] terminal closed ${formatSessionLog(existing)} exitCode=${exitCode} reason=${existing.closeReason ?? 'process_exit'}`
 				)
 			})
 
 			this.sessions.set(id, session)
 			this.startTrackingCwd(id, session)
-			console.info(`[kavla-swarm bridge] terminal opened ${formatSessionLog(session)}`)
+			console.info(`[terminaldraw bridge] terminal opened ${formatSessionLog(session)}`)
 			this.emit({
 				type: 'session.created',
 				session: { ...session.summary },
@@ -298,7 +298,7 @@ export class SessionManager {
 
 		if (session.summary.status === 'running') {
 			console.info(
-				`[kavla-swarm bridge] terminal closing ${formatSessionLog(session)} reason=${session.closeReason}`
+				`[terminaldraw bridge] terminal closing ${formatSessionLog(session)} reason=${session.closeReason}`
 			)
 			session.pty.kill()
 		}

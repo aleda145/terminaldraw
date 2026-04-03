@@ -10,10 +10,10 @@ const host = '127.0.0.1'
 
 const bridgeEnv = {
 	...process.env,
-	KAVLA_SWARM_BRIDGE_HOST: host,
-	KAVLA_SWARM_BRIDGE_PORT: bridgePort,
-	KAVLA_SWARM_UI_ORIGIN: `http://${host}:${uiPort}`,
-	KAVLA_SWARM_BRIDGE_TOKEN: bridgeToken,
+	TERMINALDRAW_BRIDGE_HOST: host,
+	TERMINALDRAW_BRIDGE_PORT: bridgePort,
+	TERMINALDRAW_UI_ORIGIN: `http://${host}:${uiPort}`,
+	TERMINALDRAW_BRIDGE_TOKEN: bridgeToken,
 }
 
 const uiEnv = {
@@ -42,7 +42,7 @@ function isPortInUse(port, hostname) {
 
 function failForBusyPort(port, name) {
 	console.error(
-		`[kavla-swarm] ${name} port ${port} is already in use on ${host}. Kill the stale process first, for example: pkill -f 'bridge/server.ts'`
+		`[terminaldraw] ${name} port ${port} is already in use on ${host}. Kill the stale process first, for example: pkill -f 'bridge/server.ts'`
 	)
 	process.exit(1)
 }

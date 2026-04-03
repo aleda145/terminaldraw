@@ -8,6 +8,7 @@ export const terminalShapeProps: RecordProps<TerminalShape> = {
 	status: T.literalEnum('creating', 'running', 'exited', 'error'),
 	cols: T.number,
 	rows: T.number,
+	fontSize: T.number,
 	w: T.number,
 	h: T.number,
 }

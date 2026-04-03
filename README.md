@@ -1,6 +1,6 @@
-## Kavla Swarm
+## terminaldraw
 
-`kavla-swarm` is a local-first terminal canvas built on top of `tldraw`.
+`terminaldraw` is a local-first terminal canvas built on top of `tldraw`.
 
 Each terminal shape is backed by a real PTY session on the user's machine:
 

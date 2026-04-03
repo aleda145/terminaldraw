@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Tldraw, type Editor } from 'tldraw'
+import { createTerminalShapeRecord } from './app/createTerminalShape.ts'
 import { BridgeProvider } from './bridge/BridgeProvider.tsx'
-import { useBridge } from './bridge/useBridge.ts'
+import { useBridge, useBridgeConnection } from './bridge/useBridge.ts'
 import { TerminalShapeTool } from './terminal/TerminalShapeTool.ts'
 import { TerminalShapeUtil } from './terminal/TerminalShapeUtil.tsx'
 import type { TerminalShape } from './terminal/terminal-shape-types.ts'
@@ -38,6 +39,28 @@ function SessionCleanup({ editor }: { editor: Editor }) {
 	return null
 }
 
+function StartupTerminal({ editor }: { editor: Editor }) {
+	const connection = useBridgeConnection()
+	const hasCheckedRef = useRef(false)
+
+	useEffect(() => {
+		if (hasCheckedRef.current || !connection.hydrated) {
+			return
+		}
+
+		hasCheckedRef.current = true
+
+		const hasTerminal = editor.getCurrentPageShapes().some((shape) => shape.type === 'terminal')
+		if (hasTerminal) {
+			return
+		}
+
+		createTerminalShapeRecord(editor)
+	}, [connection.hydrated, editor])
+
+	return null
+}
+
 function CanvasApp() {
 	const [editor, setEditor] = useState<Editor | null>(null)
 
@@ -46,12 +69,13 @@ function CanvasApp() {
 			<Tldraw
 				components={uiComponents}
 				overrides={uiOverrides}
-				persistenceKey="kavla-swarm-canvas"
+				persistenceKey="terminaldraw-canvas"
 				shapeUtils={shapeUtils}
 				tools={tools}
 				onMount={setEditor}
 			/>
 			{editor ? <SessionCleanup editor={editor} /> : null}
+			{editor ? <StartupTerminal editor={editor} /> : null}
 		</div>
 	)
 }

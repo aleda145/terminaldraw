@@ -1,10 +1,39 @@
-import type { Editor } from 'tldraw'
+import { createShapeId, type Editor } from 'tldraw'
 import type { CreateSessionRequest, SessionSummary } from '../../shared/bridge-protocol.ts'
 import type { BridgeContextValue } from '../bridge/BridgeProvider.tsx'
 import type { TerminalShape } from '../terminal/terminal-shape-types.ts'
 
 type TerminalBridgeClient = Pick<BridgeContextValue, 'createSession' | 'terminateSession'>
 const pendingSessionCreations = new Set<TerminalShape['id']>()
+const DEFAULT_TERMINAL_WIDTH = 720
+const DEFAULT_TERMINAL_HEIGHT = 420
+const DEFAULT_TERMINAL_COLS = 96
+const DEFAULT_TERMINAL_ROWS = 28
+const DEFAULT_TERMINAL_FONT_SIZE = 12
+
+export function createTerminalShapeRecord(editor: Editor, shapeId = createShapeId()) {
+	const viewport = editor.getViewportPageBounds()
+
+	editor.createShape<TerminalShape>({
+		id: shapeId,
+		type: 'terminal',
+		x: viewport.center.x - DEFAULT_TERMINAL_WIDTH / 2,
+		y: viewport.center.y - DEFAULT_TERMINAL_HEIGHT / 2,
+		props: {
+			sessionId: null,
+			title: 'shell',
+			cwd: '',
+			status: 'creating',
+			cols: DEFAULT_TERMINAL_COLS,
+			rows: DEFAULT_TERMINAL_ROWS,
+			fontSize: DEFAULT_TERMINAL_FONT_SIZE,
+			w: DEFAULT_TERMINAL_WIDTH,
+			h: DEFAULT_TERMINAL_HEIGHT,
+		},
+	})
+
+	return shapeId
+}
 
 function applySessionToShape(editor: Editor, shapeId: TerminalShape['id'], session: SessionSummary) {
 	editor.updateShape<TerminalShape>({

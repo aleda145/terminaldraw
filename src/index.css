@@ -107,6 +107,60 @@ button {
 	gap: 6px;
 }
 
+.ks-terminal-zoom-control {
+	display: inline-flex;
+	align-items: center;
+	height: 28px;
+	border: 1px solid rgba(148, 163, 184, 0.35);
+	border-radius: 6px;
+	background: #0f172a;
+	color: #cbd5e1;
+	box-shadow: none;
+	overflow: hidden;
+}
+
+.ks-terminal-zoom-step {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 100%;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font-family: 'JetBrains Mono', 'Fira Code', 'IBM Plex Mono', monospace;
+	font-size: 12px;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.ks-terminal-zoom-input {
+	width: 38px;
+	height: 100%;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font-family: 'JetBrains Mono', 'Fira Code', 'IBM Plex Mono', monospace;
+	font-size: 10px;
+	font-weight: 700;
+	text-align: right;
+	outline: none;
+	appearance: textfield;
+}
+
+.ks-terminal-zoom-input::-webkit-outer-spin-button,
+.ks-terminal-zoom-input::-webkit-inner-spin-button {
+	margin: 0;
+	appearance: none;
+}
+
+.ks-terminal-zoom-suffix {
+	padding-right: 8px;
+	font-family: 'JetBrains Mono', 'Fira Code', 'IBM Plex Mono', monospace;
+	font-size: 10px;
+	font-weight: 700;
+}
+
 .ks-terminal-button {
 	border: 1px solid rgba(148, 163, 184, 0.35);
 	border-radius: 6px;
