@@ -1,11 +1,14 @@
 ## terminaldraw
 
-`terminaldraw` is built on `tldraw` with terminal emulators on the canvas.
-<add video>
+`terminaldraw` is built on `tldraw` but with terminal emulators on the canvas.
+
+<!-- video? -->
 
 ## Inspiration
 
 `terminaldraw` was inspired by [kavla.dev](https://kavla.dev) and the idea of combining a canvas with terminal-driven workflows. This repository is a separate **localhost only** project to explore this further.
+
+## How it works
 
 Each terminal shape is backed by a real PTY session on the user's machine:
 
@@ -23,14 +26,3 @@ npm install && npm run dev
 ```
 
 Open `http://127.0.0.1:5173/` in your browser.
-
-## Scripts
-
-```bash
-npm run dev         # UI + localhost bridge
-npm run dev:ui      # Vite only
-npm run dev:bridge  # localhost PTY bridge only
-npm run bridge      # one-shot bridge launch
-npm run typecheck
-npm run build
-```
